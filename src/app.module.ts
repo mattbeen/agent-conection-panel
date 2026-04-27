@@ -12,6 +12,7 @@ import { QuotasModule } from './quotas/quotas.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { SlackModule } from './slack/slack.module';
+import { ChannelsModule } from './channels/channels.module';
 import { MemoryModule } from './memory/memory.module';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 
@@ -29,6 +30,7 @@ import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
     ApprovalsModule,
     QuotasModule,
     SlackModule,
+    ChannelsModule,
     MemoryModule,
   ],
   providers: [

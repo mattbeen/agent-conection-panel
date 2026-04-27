@@ -4,6 +4,7 @@ import { DB } from '../db/db.module';
 import type { Db } from '../db/db.module';
 import * as schema from '../db/schema';
 import { KafkaProducerService, TOPICS } from '../kafka/kafka.producer';
+import { getTopics } from '../kafka/topic-routing';
 import type { EventEnvelope } from '../shared/events/envelope';
 
 @Injectable()
@@ -92,11 +93,11 @@ export class ApprovalsService {
 
     // Publish approval.resolved to Kafka
     const [run] = await this.db
-      .select({ threadId: schema.runs.threadId })
+      .select({ threadId: schema.runs.threadId, agentProfile: schema.runs.agentProfile })
       .from(schema.runs)
       .where(eq(schema.runs.id, updated.runId));
 
-    await this.kafka.publish(TOPICS.RUN_APPROVALS, run.threadId, {
+    await this.kafka.publish(getTopics(run.agentProfile).approvals, run.threadId, {
       eventId: crypto.randomUUID(),
       eventType: 'approval.resolved',
       eventVersion: 1,
@@ -166,7 +167,12 @@ export class ApprovalsService {
         updatedAt: now,
       }).where(eq(schema.runs.id, a.runId));
 
-      await this.kafka.publish(TOPICS.RUN_APPROVALS, a.threadId, {
+      const [run] = await this.db
+        .select({ agentProfile: schema.runs.agentProfile })
+        .from(schema.runs)
+        .where(eq(schema.runs.id, a.runId));
+
+      await this.kafka.publish(getTopics(run?.agentProfile ?? 'research-agent').approvals, a.threadId, {
         eventId: crypto.randomUUID(),
         eventType: 'approval.resolved',
         eventVersion: 1,

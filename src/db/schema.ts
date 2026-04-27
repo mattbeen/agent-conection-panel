@@ -4,6 +4,7 @@ import {
   timestamp,
   bigint,
   integer,
+  boolean,
   jsonb,
   index,
   uniqueIndex,
@@ -159,6 +160,27 @@ export const tenantUsage = pgTable(
   (t) => [uniqueIndex('tenant_usage_tenant_period_idx').on(t.tenantId, t.period)],
 );
 
+// ── channel_configs ──────────────────────────────────────
+
+export const channelConfigs = pgTable(
+  'channel_configs',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id').notNull(),
+    channelType: text('channel_type').notNull(),
+    name: text('name').notNull(),
+    enabled: boolean('enabled').notNull().default(true),
+    credentials: jsonb('credentials').notNull(),
+    settings: jsonb('settings').notNull().default('{}'),
+    createdAt: timestamp('created_at', tz).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', tz).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('channel_configs_tenant_type_name_idx').on(t.tenantId, t.channelType, t.name),
+    index('channel_configs_tenant_idx').on(t.tenantId),
+  ],
+);
+
 // ── slack_installations ──────────────────────────────────
 
 export const slackInstallations = pgTable(
@@ -171,6 +193,7 @@ export const slackInstallations = pgTable(
     accessToken: text('access_token').notNull(),
     refreshToken: text('refresh_token').notNull(),
     expiresAt: timestamp('expires_at', tz).notNull(),
+    channelConfigId: text('channel_config_id'),
     createdAt: timestamp('created_at', tz).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', tz).notNull().defaultNow(),
   },

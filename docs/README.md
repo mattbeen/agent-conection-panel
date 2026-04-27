@@ -45,6 +45,13 @@
 |---|---|---|
 | 17 | [Architecture Diagrams](17-architecture-diagrams.md) | Mermaid diagrams: system overview, LangGraph flow, harness concerns, Kafka sequence, data model |
 
+## Infrastructure
+
+| # | Document | Description |
+|---|---|---|
+| 18 | [Topic Routing](18-topic-routing.md) | Convention-based Kafka topic routing — `agent.{worker}.requested/events/results/approvals`. One-line change to add new workers. |
+| 19 | [Dynamic Channel Config](19-dynamic-channel-config.md) | Move Slack credentials from `.env` to DB. Multi-app Slack, future channels (Discord, Teams, webhook), per-tenant config. |
+
 ## Bug Fixes
 
 | # | Document | Description |

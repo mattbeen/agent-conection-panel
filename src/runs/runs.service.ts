@@ -6,6 +6,7 @@ import { DB } from '../db/db.module';
 import type { Db } from '../db/db.module';
 import * as schema from '../db/schema';
 import { KafkaProducerService, TOPICS } from '../kafka/kafka.producer';
+import { getTopics } from '../kafka/topic-routing';
 import { EventEnvelope } from '../shared/events/envelope';
 import { RunRequestedPayload } from '../shared/events/event-types';
 import { assertTransition } from './run-state-machine';
@@ -82,7 +83,7 @@ export class RunsService {
       },
     };
 
-    await this.kafka.publish(TOPICS.RUN_REQUESTED, threadId, envelope);
+    await this.kafka.publish(getTopics(agentProfile).requested, threadId, envelope);
 
     return { runId, threadId, status: 'queued' as const };
   }
@@ -144,7 +145,7 @@ export class RunsService {
       },
     };
 
-    await this.kafka.publish(TOPICS.RUN_REQUESTED, threadId, envelope);
+    await this.kafka.publish(getTopics(agentProfile).requested, threadId, envelope);
 
     return { runId, threadId, status: 'queued' as const };
   }
@@ -279,7 +280,7 @@ export class RunsService {
       },
     };
 
-    await this.kafka.publish(TOPICS.RUN_REQUESTED, parentRun.threadId, envelope);
+    await this.kafka.publish(getTopics(parentRun.agentProfile).requested, parentRun.threadId, envelope);
     this.logger.log(`Spawned reflection run ${runId} for parent ${parentRun.id}`);
   }
 

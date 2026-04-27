@@ -84,8 +84,9 @@ export class SlackController {
     @Res() res: Response,
   ) {
     try {
-      const tenantId = state || 'tenant_dev';
-      const result = await this.installation.handleOAuthCallback(code, tenantId);
+      // state format: "tenantId:channelConfigId" or just "tenantId"
+      const [tenantId, channelConfigId] = (state || 'tenant_dev').split(':');
+      const result = await this.installation.handleOAuthCallback(code, tenantId, channelConfigId);
       this.logger.log(`Slack installed for team=${result.teamId}`);
       return res.send('Slack app installed successfully! You can close this window.');
     } catch (err) {

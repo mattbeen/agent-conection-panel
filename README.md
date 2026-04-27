@@ -42,11 +42,12 @@ Slack       ──► /slack/commands, /slack/events
 ```
 src/
 ├── main.ts                        # Bootstrap, CORS, raw body, shutdown hooks
-├── app.module.ts                  # Root module (12 modules)
+├── app.module.ts                  # Root module (13 modules)
 │
 ├── auth/                          # JWT guard, roles, tenant RLS, login/refresh
-├── db/                            # Drizzle schema (9 tables), pg pool
-├── kafka/                         # Producer, consumers (events/results/approvals), AJV
+├── db/                            # Drizzle schema (12 tables), pg pool
+├── kafka/                         # Producer, consumers, AJV, topic routing
+├── channels/                      # Dynamic channel config CRUD (Slack, Discord, Teams, webhook)
 ├── threads/                       # CRUD, messages history, per-channel mapping
 ├── runs/                          # CRUD, state machine, cancel, reflection spawning
 ├── stream/                        # SSE endpoint, connection manager, event normalizer
@@ -188,16 +189,42 @@ Base URL: `http://localhost:5000/v1/agent-panel`
 | POST | `/slack/events` | Events API (mentions, DMs) |
 | GET | `/slack/oauth/callback` | OAuth install flow |
 
+### Channels (admin)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/channels` | List channel configs |
+| GET | `/channels/:id` | Get channel config |
+| POST | `/channels` | Create channel config |
+| PATCH | `/channels/:id` | Update channel config |
+| DELETE | `/channels/:id` | Delete channel config |
+
 ## Kafka Topics
+
+Topics follow the convention `agent.{worker}.{type}`, routed by `agentProfile`:
+
+| Profile | Worker | Topic Prefix |
+|---------|--------|-------------|
+| `research-agent`, `code-agent` | agent-worker | `agent.run.*` |
+| `swarm` | agent-swarm | `agent.swarm.*` |
+
+Each worker has 4 topics:
+
+| Suffix | Node Role | Purpose |
+|--------|-----------|---------|
+| `.requested` | Producer | Trigger runs |
+| `.events` | Consumer | Progress streaming |
+| `.results` | Consumer | Final outcomes |
+| `.approvals` | Both | Approval requests & responses |
+
+Plus shared topics:
 
 | Topic | Node Role | Purpose |
 |-------|-----------|---------|
-| `agent.run.requested` | Producer | Trigger runs |
-| `agent.run.events` | Consumer | Progress streaming |
-| `agent.run.results` | Consumer | Final outcomes |
-| `agent.run.approvals` | Both | Approval requests & responses |
 | `agent.run.admin` | Producer | Cancel commands |
 | `agent.deadletter` | Producer | Failed messages |
+
+Adding a new worker requires one line in `src/kafka/topic-routing.ts` — consumers auto-subscribe to all worker topics.
 
 ## Database Tables
 
@@ -216,6 +243,7 @@ Base URL: `http://localhost:5000/v1/agent-panel`
 | `long_term_memories` | Read/Delete | Persistent memories |
 
 Plus 2 Slack-specific tables: `slack_installations`, `slack_users`.
+Plus 1 channel config table: `channel_configs` (multi-channel credentials store).
 
 ## Run State Machine
 

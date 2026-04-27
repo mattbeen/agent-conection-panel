@@ -5,6 +5,7 @@ import { KafkaProducerService, TOPICS } from '../kafka.producer.js';
 import { validateEventEnvelope, normalizeEnvelope } from '../schemas/event-envelope.schema.js';
 import { withRetry } from './retry.helper.js';
 import type { EventEnvelope } from '../../shared/events/envelope.js';
+import { getAllResultTopics } from '../topic-routing.js';
 
 @Injectable()
 export class RunResultsConsumer implements OnModuleInit {
@@ -18,7 +19,7 @@ export class RunResultsConsumer implements OnModuleInit {
 
   async onModuleInit() {
     await this.consumer.subscribe(
-      [TOPICS.RUN_RESULTS],
+      getAllResultTopics(),
       'results',
       async ({ batch, resolveOffset, heartbeat }) => {
         for (const message of batch.messages) {
