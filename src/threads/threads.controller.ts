@@ -25,7 +25,7 @@ const updateThreadSchema = z.object({
 
 const createRunSchema = z.object({
   message: z.string().min(1),
-  agentProfile: z.enum(['code-agent', 'research-agent']),
+  agentProfile: z.enum(['code-agent', 'research-agent', 'swarm']),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
