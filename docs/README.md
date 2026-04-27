@@ -1,0 +1,70 @@
+# Documentation Index — Agent Panel (NestJS Control Plane)
+
+## Project Foundation
+
+| # | Document | Description |
+|---|---|---|
+| 01 | [Implementation Plan](01-implementation-plan.md) | Architecture, modules, DB ownership, Kafka topics, API endpoints |
+| 02 | [Testing Plan](02-testing-plan.md) | Unit, integration, e2e test strategy |
+| 03 | [UI Integration Guide](03-ui-integration-guide.md) | REST API reference for frontend consumers |
+
+## Slack Integration
+
+| # | Document | Description |
+|---|---|---|
+| 04 | [Slack Integration Spec](04-slack-integration-spec.md) | Full Slack connector specification — OAuth, events, message handling |
+| 05 | [Slack Implementation Plan](05-slack-implementation-plan.md) | Step-by-step implementation plan for the Slack module |
+| 06 | [Slack Chat Events Spec](06-slack-chat-events-spec.md) | `/slack/events` endpoint — event types, validation, response format |
+
+## Execution
+
+| # | Document | Description |
+|---|---|---|
+| 07 | [Execution Plan](07-execution-plan.md) | Infrastructure, config, Slack app setup, end-to-end flow, artifact delivery, thread mapping |
+
+## Cross-Service Features
+
+| # | Document | Description |
+|---|---|---|
+| 08 | [HITL — Panel Plan](08-hitl-panel-plan.md) | Panel-side approval changes: consumer filter, richer persistence, expiry scheduler, cancellation cascade. Counterpart: `agent-worker/docs/14-hitl-worker-plan.md` |
+
+## Features
+
+| # | Document | Description |
+|---|---|---|
+| 11 | [Memory & Reflection — Panel Plan](11-memory-panel-plan.md) | Spawn reflection runs, memory CRUD endpoints, Drizzle schema. Counterpart: `agent-worker/docs/23-memory-worker-plan.md` |
+| 12 | [UI API Reference](12-ui-api-reference.md) | Full API reference for UI developers + typical UI flow |
+| 13 | [UI Panel Changes](13-ui-panel-changes.md) | 4 changes needed: list threads, artifact download, approval inbox, CORS |
+| 14 | [Fix — Artifact Download 404](14-fix-artifact-download-404.md) | `getArtifact` reads wrong nesting level — `payload.artifact_uri` should be `payload.payload.artifact_uri` |
+| 15 | [Fix — PDF Shows Text and File](15-fix-pdf-shows-text-and-file.md) | When artifact exists, send short message + file instead of full synthesis + file |
+| 16 | [Conversation History Endpoint](16-conversation-history-endpoint.md) | `GET /threads/:threadId/messages` — returns user/assistant pairs for chat UI rendering |
+
+## Architecture
+
+| # | Document | Description |
+|---|---|---|
+| 17 | [Architecture Diagrams](17-architecture-diagrams.md) | Mermaid diagrams: system overview, LangGraph flow, harness concerns, Kafka sequence, data model |
+
+## Bug Fixes
+
+| # | Document | Description |
+|---|---|---|
+| 09 | [Fix — Invalid thread_ts](09-fix-invalid-thread-ts.md) | Slack replies fail with `invalid_thread_ts` for non-threaded mentions — placeholder strings stored instead of null |
+
+## Runbooks
+
+| # | Document | Description |
+|---|---|---|
+| 10 | [Slack Fix & Verification Runbook](10-slack-fix-and-verification-runbook.md) | Ordered 6-step guide to get Slack working end-to-end across both repos |
+
+## Reading Order
+
+**New to the project →** 01 → 03 → 02
+
+**Slack integration →** 04 → 05 → 06
+
+**Running the system →** 07 (covers both agent-panel and agent-worker startup)
+
+## Related
+
+- **agent-worker** (`/Users/ai/Documents/agent-worker/docs/`) — Python execution plane docs (harness, graph, tools, optimizations)
