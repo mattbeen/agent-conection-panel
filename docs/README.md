@@ -56,6 +56,9 @@
 | 22 | [Checkpoint + Preferences Connector-Safe Implementation](22-checkpoint-preferences-connector-safe-implementation.md) | Panel implementation plan for swarm docs 16/17: checkpoint targeting, redo flow, user preferences read path, lineage metadata, metrics, and connector-boundary guardrails. |
 | 23 | [Checkpoint + Preferences Shared Migration SQL](23-checkpoint-preferences-shared-migration.sql) | Additive shared DB migration for `runs` lineage fields and new `user_preferences` table (to run in shared worker migration pipeline). |
 | 24 | [Checkpoint + Preferences Smoke Test](24-checkpoint-preferences-smoke-test.md) | Curl-based post-migration verification for checkpoint-targeted runs, redo endpoint, checkpoint introspection, preferences admin read, and metrics counters. |
+| 25 | [Go-Live Readiness Report — Checkpoint + Redo + Preferences](25-go-live-readiness-checkpoint-preferences.md) | Staff-level readiness review: build/test evidence, endpoint/migration/metrics verification, decision status, and release blockers. |
+| 26 | [Fix Plan — Readiness Gaps (Metrics + Smoke Test Runbook)](26-fix-readiness-gaps-metrics-and-smoke-doc.md) | Coding-agent implementation checklist to close readiness blockers: wire `preferences_loaded_per_run` increments and align smoke-test base URL. |
+| 27 | [Go-Live Readiness Follow-up #2](27-go-live-readiness-followup-2.md) | Re-verification after fix request: blockers still open (`preferences_loaded_per_run` not incremented, smoke test base URL mismatch), final status remains No-Go. |
 
 ## Bug Fixes
 

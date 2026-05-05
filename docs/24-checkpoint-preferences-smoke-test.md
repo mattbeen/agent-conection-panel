@@ -10,12 +10,14 @@ Run this after applying the shared migration from `docs/23-checkpoint-preference
 - You have at least one existing `runId` in that thread.
 
 ```bash
-export BASE_URL="http://localhost:3000"
+export BASE_URL="http://localhost:5000"
 export TOKEN="<jwt>"
 export THREAD_ID="<thread_id>"
 export RUN_ID="<run_id>"
 export CHECKPOINT_ID="chk_test_123"
 ```
+
+Note: if you run with a custom `PORT`, set `BASE_URL` accordingly.
 
 ---
 

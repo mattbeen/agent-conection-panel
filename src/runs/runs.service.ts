@@ -6,7 +6,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { eq, and, gt } from 'drizzle-orm';
+import { eq, and, gt, desc } from 'drizzle-orm';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { DB } from '../db/db.module';
@@ -55,6 +55,12 @@ export class RunsService {
     checkpointNs?: string,
     metadata?: Record<string, unknown>,
   ) {
+    const metadataWithPreferences = await this.enrichMetadataWithPreferences(
+      tenantId,
+      userId,
+      metadata,
+    );
+
     if (checkpointId) {
       await this.validateCheckpointAccess(tenantId, threadId, checkpointId);
       this.metrics.runStartedFromCheckpoint.inc();
@@ -96,7 +102,7 @@ export class RunsService {
         checkpointId,
         checkpoint_id: checkpointId,
         requestedBy: userId,
-        metadata,
+        metadata: metadataWithPreferences,
       },
     };
 
@@ -116,6 +122,12 @@ export class RunsService {
     slackUserId?: string;
     agentProfile?: string;
   }) {
+    const metadataWithPreferences = await this.enrichMetadataWithPreferences(
+      opts.tenantId,
+      opts.userId,
+      { source: 'slack', channelId: opts.channelId, teamId: opts.teamId },
+    );
+
     const threadId = opts.threadId ?? (
       await this.threads.findOrCreateForChannel(opts.tenantId, opts.userId, opts.channelId)
     ).id;
@@ -158,7 +170,7 @@ export class RunsService {
         workspaceId,
         checkpointNs: 'default',
         requestedBy: opts.userId,
-        metadata: { source: 'slack', channelId: opts.channelId, teamId: opts.teamId },
+        metadata: metadataWithPreferences,
       },
     };
 
@@ -525,5 +537,40 @@ export class RunsService {
       code: 'CHECKPOINT_NOT_FOUND',
       message: 'checkpoint not found',
     });
+  }
+
+  private async enrichMetadataWithPreferences(
+    tenantId: string,
+    userId: string,
+    metadata?: Record<string, unknown>,
+  ) {
+    try {
+      const preferences = await this.db.select({
+        key: schema.userPreferences.key,
+        value: schema.userPreferences.value,
+        confidence: schema.userPreferences.confidence,
+        status: schema.userPreferences.status,
+      }).from(schema.userPreferences).where(and(
+        eq(schema.userPreferences.tenantId, tenantId),
+        eq(schema.userPreferences.userId, userId),
+        eq(schema.userPreferences.status, 'active'),
+      )).orderBy(desc(schema.userPreferences.updatedAt));
+
+      this.metrics.preferencesLoadedPerRun.inc();
+
+      if (preferences.length === 0) {
+        return metadata;
+      }
+
+      return {
+        ...metadata,
+        userPreferences: preferences,
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Failed to load user preferences for tenant=${tenantId} user=${userId}: ${(error as Error).message}`,
+      );
+      return metadata;
+    }
   }
 }
