@@ -32,6 +32,37 @@ export class MetricsService {
     registers: [this.registry],
   });
 
+  readonly runStartedFromCheckpoint = new Counter({
+    name: 'run_started_from_checkpoint_total',
+    help: 'Runs started with an explicit checkpoint target',
+    registers: [this.registry],
+  });
+
+  readonly runRedoTotal = new Counter({
+    name: 'run_redo_total',
+    help: 'Redo runs requested',
+    registers: [this.registry],
+  });
+
+  readonly runRedoBranchTotal = new Counter({
+    name: 'run_redo_branch_total',
+    help: 'Redo runs requested in branch mode',
+    registers: [this.registry],
+  });
+
+  readonly checkpointValidationFailed = new Counter({
+    name: 'checkpoint_validation_failed_total',
+    help: 'Checkpoint validation failures',
+    labelNames: ['code'] as const,
+    registers: [this.registry],
+  });
+
+  readonly preferencesLoadedPerRun = new Counter({
+    name: 'preferences_loaded_per_run',
+    help: 'Preferences loaded as part of a run request',
+    registers: [this.registry],
+  });
+
   constructor() {
     collectDefaultMetrics({ register: this.registry });
   }

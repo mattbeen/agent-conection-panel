@@ -36,4 +36,13 @@ export class MemoryService {
     if (!deleted) throw new NotFoundException('Memory not found');
     return deleted;
   }
+
+  async getUserPreferences(tenantId: string, userId: string) {
+    return this.db.select().from(schema.userPreferences)
+      .where(and(
+        eq(schema.userPreferences.tenantId, tenantId),
+        eq(schema.userPreferences.userId, userId),
+      ))
+      .orderBy(desc(schema.userPreferences.updatedAt));
+  }
 }

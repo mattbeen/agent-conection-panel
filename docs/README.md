@@ -53,6 +53,9 @@
 | 19 | [Dynamic Channel Config](19-dynamic-channel-config.md) | Move Slack credentials from `.env` to DB. Multi-app Slack, future channels (Discord, Teams, webhook), per-tenant config. |
 | 20 | [UI Multi-Worker Integration](20-ui-multi-worker-integration.md) | How the UI switches between agent-worker and agent-swarm. Agent selector, SSE events per worker, swarm progress UI. |
 | 21 | [Fix — Code Artifacts](21-fix-code-artifacts.md) | Handle `artifact_uris` (plural) from code-generated charts/files in Slack + new list artifacts API endpoint. |
+| 22 | [Checkpoint + Preferences Connector-Safe Implementation](22-checkpoint-preferences-connector-safe-implementation.md) | Panel implementation plan for swarm docs 16/17: checkpoint targeting, redo flow, user preferences read path, lineage metadata, metrics, and connector-boundary guardrails. |
+| 23 | [Checkpoint + Preferences Shared Migration SQL](23-checkpoint-preferences-shared-migration.sql) | Additive shared DB migration for `runs` lineage fields and new `user_preferences` table (to run in shared worker migration pipeline). |
+| 24 | [Checkpoint + Preferences Smoke Test](24-checkpoint-preferences-smoke-test.md) | Curl-based post-migration verification for checkpoint-targeted runs, redo endpoint, checkpoint introspection, preferences admin read, and metrics counters. |
 
 ## Bug Fixes
 

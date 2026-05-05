@@ -1,4 +1,11 @@
-import { Injectable, Inject, NotFoundException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  Logger,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { eq, and, gt } from 'drizzle-orm';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
@@ -44,11 +51,18 @@ export class RunsService {
     threadId: string,
     message: string,
     agentProfile: string,
+    checkpointId?: string,
+    checkpointNs?: string,
     metadata?: Record<string, unknown>,
   ) {
+    if (checkpointId) {
+      await this.validateCheckpointAccess(tenantId, threadId, checkpointId);
+      this.metrics.runStartedFromCheckpoint.inc();
+    }
+
     const runId = `run_${crypto.randomUUID()}`;
     const workspaceId = `ws_${threadId}`;
-    const checkpointNs = 'default';
+    const effectiveCheckpointNs = checkpointNs ?? 'default';
 
     await this.db.insert(schema.runs).values({
       id: runId,
@@ -58,7 +72,8 @@ export class RunsService {
       status: 'queued',
       agentProfile,
       workspaceId,
-      checkpointNs,
+      checkpointNs: effectiveCheckpointNs,
+      checkpointId,
       message,
     });
 
@@ -77,7 +92,9 @@ export class RunsService {
         message,
         agentProfile,
         workspaceId,
-        checkpointNs,
+        checkpointNs: effectiveCheckpointNs,
+        checkpointId,
+        checkpoint_id: checkpointId,
         requestedBy: userId,
         metadata,
       },
@@ -148,6 +165,134 @@ export class RunsService {
     await this.kafka.publish(getTopics(agentProfile).requested, threadId, envelope);
 
     return { runId, threadId, status: 'queued' as const };
+  }
+
+  async redoFromCheckpoint(opts: {
+    tenantId: string;
+    requestedBy: string;
+    runId: string;
+    sourceCheckpointId: string;
+    instruction?: string;
+    branchMode?: 'branch' | 'reuse';
+    agentProfile?: string;
+    workspaceId?: string;
+  }) {
+    const sourceRun = await this.findById(opts.runId, opts.tenantId);
+    await this.validateCheckpointAccess(sourceRun.tenantId, sourceRun.threadId, opts.sourceCheckpointId);
+    const now = Date.now();
+    const runId = `run_${crypto.randomUUID()}`;
+    const branchMode = opts.branchMode ?? 'branch';
+    const checkpointNs = branchMode === 'branch'
+      ? `redo:${sourceRun.id}:${now}`
+      : (sourceRun.checkpointNs ?? 'default');
+    const workspaceId = opts.workspaceId ?? sourceRun.workspaceId ?? `ws_${sourceRun.threadId}`;
+    const agentProfile = opts.agentProfile ?? sourceRun.agentProfile;
+    const message = opts.instruction ?? sourceRun.message ?? '(redo)';
+
+    await this.db.insert(schema.runs).values({
+      id: runId,
+      threadId: sourceRun.threadId,
+      tenantId: sourceRun.tenantId,
+      userId: opts.requestedBy,
+      status: 'queued',
+      agentProfile,
+      workspaceId,
+      checkpointNs,
+      checkpointId: opts.sourceCheckpointId,
+      redoOfRunId: sourceRun.id,
+      redoSourceCheckpointId: opts.sourceCheckpointId,
+      branchMode,
+      message,
+    });
+
+    const envelope: EventEnvelope<RunRequestedPayload> = {
+      eventId: crypto.randomUUID(),
+      eventType: 'run.requested',
+      eventVersion: 1,
+      occurredAt: new Date().toISOString(),
+      tenantId: sourceRun.tenantId,
+      userId: opts.requestedBy,
+      threadId: sourceRun.threadId,
+      runId,
+      correlationId: crypto.randomUUID(),
+      producer: 'node-control-plane',
+      payload: {
+        message,
+        agentProfile,
+        workspaceId,
+        checkpointNs,
+        checkpointId: opts.sourceCheckpointId,
+        checkpoint_id: opts.sourceCheckpointId,
+        requestedBy: opts.requestedBy,
+        metadata: {
+          redoOfRunId: sourceRun.id,
+          redoSourceCheckpointId: opts.sourceCheckpointId,
+          branchMode,
+        },
+      },
+    };
+
+    await this.kafka.publish(getTopics(agentProfile).requested, sourceRun.threadId, envelope);
+    this.metrics.runRedoTotal.inc();
+    if (branchMode === 'branch') {
+      this.metrics.runRedoBranchTotal.inc();
+    }
+
+    return {
+      runId,
+      threadId: sourceRun.threadId,
+      status: 'queued' as const,
+      linkage: {
+        checkpointId: opts.sourceCheckpointId,
+        redoOfRunId: sourceRun.id,
+        redoSourceCheckpointId: opts.sourceCheckpointId,
+        branchMode,
+      },
+    };
+  }
+
+  async listCheckpoints(runId: string, tenantId: string) {
+    const run = await this.findById(runId, tenantId);
+    const events = await this.db.select()
+      .from(schema.runEvents)
+      .where(eq(schema.runEvents.runId, runId))
+      .orderBy(schema.runEvents.sequence);
+
+    const seen = new Set<string>();
+    const checkpoints: Array<{
+      checkpoint_id: string;
+      parent_checkpoint_id?: string;
+      sequence?: number;
+      event_type?: string;
+      created_at?: string;
+    }> = [];
+
+    const pushCheckpoint = (checkpointId?: string, parentCheckpointId?: string, sequence?: number, eventType?: string, createdAt?: string) => {
+      if (!checkpointId || seen.has(checkpointId)) return;
+      seen.add(checkpointId);
+      checkpoints.push({
+        checkpoint_id: checkpointId,
+        parent_checkpoint_id: parentCheckpointId,
+        sequence,
+        event_type: eventType,
+        created_at: createdAt,
+      });
+    };
+
+    pushCheckpoint(run.checkpointId ?? undefined, undefined, undefined, 'run.requested', run.createdAt);
+
+    for (const evt of events) {
+      const payload = (evt.payload ?? {}) as Record<string, unknown>;
+      const nestedPayload = (payload['payload'] ?? payload) as Record<string, unknown>;
+      const checkpointId = (nestedPayload['checkpoint_id'] ?? nestedPayload['checkpointId']) as string | undefined;
+      const parentCheckpointId = (nestedPayload['parent_checkpoint_id'] ?? nestedPayload['parentCheckpointId']) as string | undefined;
+      pushCheckpoint(checkpointId, parentCheckpointId, evt.sequence, evt.eventType, evt.createdAt);
+    }
+
+    return {
+      run_id: runId,
+      checkpoints,
+    };
   }
 
   async findById(runId: string, tenantId: string) {
@@ -332,5 +477,53 @@ export class RunsService {
       eq(schema.approvals.runId, runId),
       eq(schema.approvals.status, 'pending'),
     ));
+  }
+
+  private async validateCheckpointAccess(tenantId: string, threadId: string, checkpointId: string) {
+    if (!checkpointId.trim()) {
+      this.metrics.checkpointValidationFailed.inc({ code: 'CHECKPOINT_NOT_FOUND' });
+      throw new BadRequestException({
+        code: 'CHECKPOINT_NOT_FOUND',
+        message: 'checkpoint_id is required',
+      });
+    }
+
+    const [tenantOwnedCheckpoint] = await this.db.select({
+      id: schema.runs.id,
+      threadId: schema.runs.threadId,
+    }).from(schema.runs).where(and(
+      eq(schema.runs.tenantId, tenantId),
+      eq(schema.runs.checkpointId, checkpointId),
+    )).limit(1);
+
+    if (tenantOwnedCheckpoint && tenantOwnedCheckpoint.threadId !== threadId) {
+      this.metrics.checkpointValidationFailed.inc({ code: 'CHECKPOINT_SCOPE_MISMATCH' });
+      throw new BadRequestException({
+        code: 'CHECKPOINT_SCOPE_MISMATCH',
+        message: 'checkpoint belongs to a different thread',
+      });
+    }
+
+    if (tenantOwnedCheckpoint) {
+      return;
+    }
+
+    const [crossTenantCheckpoint] = await this.db.select({
+      id: schema.runs.id,
+    }).from(schema.runs).where(eq(schema.runs.checkpointId, checkpointId)).limit(1);
+
+    if (crossTenantCheckpoint) {
+      this.metrics.checkpointValidationFailed.inc({ code: 'CHECKPOINT_FORBIDDEN' });
+      throw new ForbiddenException({
+        code: 'CHECKPOINT_FORBIDDEN',
+        message: 'checkpoint is not accessible for this tenant',
+      });
+    }
+
+    this.metrics.checkpointValidationFailed.inc({ code: 'CHECKPOINT_NOT_FOUND' });
+    throw new NotFoundException({
+      code: 'CHECKPOINT_NOT_FOUND',
+      message: 'checkpoint not found',
+    });
   }
 }

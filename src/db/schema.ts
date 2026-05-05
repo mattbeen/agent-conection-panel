@@ -44,7 +44,11 @@ export const runs = pgTable(
     status: text('status').notNull().default('queued'),
     agentProfile: text('agent_profile').notNull(),
     checkpointNs: text('checkpoint_ns'),
+    checkpointId: text('checkpoint_id'),
     workspaceId: text('workspace_id'),
+    redoOfRunId: text('redo_of_run_id'),
+    redoSourceCheckpointId: text('redo_source_checkpoint_id'),
+    branchMode: text('branch_mode'),
     source: text('source').default('web'),
     slackChannelId: text('slack_channel_id'),
     slackThreadTs: text('slack_thread_ts'),
@@ -248,5 +252,29 @@ export const longTermMemories = pgTable(
   (t) => [
     index('ltm_tenant_user_kind_idx').on(t.tenantId, t.userId, t.kind),
     uniqueIndex('ltm_unique_title_idx').on(t.tenantId, t.userId, t.kind, t.title),
+  ],
+);
+
+// ── user_preferences ──────────────────────────────────────
+
+export const userPreferences = pgTable(
+  'user_preferences',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id').notNull(),
+    userId: text('user_id').notNull(),
+    key: text('key').notNull(),
+    value: jsonb('value').notNull(),
+    confidence: integer('confidence'),
+    status: text('status').notNull().default('active'),
+    sourceRunId: text('source_run_id'),
+    sourceThreadId: text('source_thread_id'),
+    lastSeenAt: timestamp('last_seen_at', tz),
+    createdAt: timestamp('created_at', tz).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', tz).notNull().defaultNow(),
+  },
+  (t) => [
+    index('user_preferences_tenant_user_idx').on(t.tenantId, t.userId),
+    uniqueIndex('user_preferences_tenant_user_key_idx').on(t.tenantId, t.userId, t.key),
   ],
 );

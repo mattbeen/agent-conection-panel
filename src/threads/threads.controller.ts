@@ -26,6 +26,8 @@ const updateThreadSchema = z.object({
 const createRunSchema = z.object({
   message: z.string().min(1),
   agentProfile: z.enum(['code-agent', 'research-agent', 'swarm']),
+  checkpointId: z.string().min(1).optional(),
+  checkpointNs: z.string().min(1).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -63,6 +65,8 @@ export class ThreadsController {
       threadId,
       body.message,
       body.agentProfile,
+      body.checkpointId,
+      body.checkpointNs,
       body.metadata,
     );
   }

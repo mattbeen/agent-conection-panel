@@ -14,6 +14,8 @@ export interface RunRequestedPayload {
   agentProfile: string;
   workspaceId: string;
   checkpointNs: string;
+  checkpointId?: string;
+  checkpoint_id?: string;
   priority?: 'low' | 'normal' | 'high';
   requestedBy: string;
   kind?: string;
