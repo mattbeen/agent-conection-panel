@@ -52,6 +52,7 @@
 | 18 | [Topic Routing](18-topic-routing.md) | Convention-based Kafka topic routing — `agent.{worker}.requested/events/results/approvals`. One-line change to add new workers. |
 | 19 | [Dynamic Channel Config](19-dynamic-channel-config.md) | Move Slack credentials from `.env` to DB. Multi-app Slack, future channels (Discord, Teams, webhook), per-tenant config. |
 | 20 | [UI Multi-Worker Integration](20-ui-multi-worker-integration.md) | How the UI switches between agent-worker and agent-swarm. Agent selector, SSE events per worker, swarm progress UI. |
+| 21 | [Fix — Code Artifacts](21-fix-code-artifacts.md) | Handle `artifact_uris` (plural) from code-generated charts/files in Slack + new list artifacts API endpoint. |
 
 ## Bug Fixes
 

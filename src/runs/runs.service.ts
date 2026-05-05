@@ -284,6 +284,24 @@ export class RunsService {
     this.logger.log(`Spawned reflection run ${runId} for parent ${parentRun.id}`);
   }
 
+  async getArtifactUris(runId: string, tenantId: string) {
+    await this.findById(runId, tenantId);
+
+    const [evt] = await this.db.select()
+      .from(schema.runEvents)
+      .where(and(
+        eq(schema.runEvents.runId, runId),
+        eq(schema.runEvents.eventType, 'run.completed'),
+      ))
+      .limit(1);
+
+    const payload = (evt?.payload as any)?.payload ?? {};
+    return {
+      artifact_uri: payload.artifact_uri || null,
+      artifact_uris: payload.artifact_uris || [],
+    };
+  }
+
   async getArtifact(runId: string, tenantId: string) {
     await this.findById(runId, tenantId);
 

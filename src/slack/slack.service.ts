@@ -169,6 +169,12 @@ export class SlackService {
       }
       await this.reply(run, text);
     }
+
+    if (payload.artifact_uris?.length) {
+      for (const uri of payload.artifact_uris) {
+        await this.uploadArtifact(run, uri);
+      }
+    }
   }
 
   async postRunFailed(

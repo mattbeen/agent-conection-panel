@@ -37,6 +37,14 @@ export class RunsController {
     return this.runs.cancel(runId, user.tenantId, user.sub);
   }
 
+  @Get(':runId/artifacts')
+  listArtifacts(
+    @CurrentUser() user: JwtPayload,
+    @Param('runId') runId: string,
+  ) {
+    return this.runs.getArtifactUris(runId, user.tenantId);
+  }
+
   @Get(':runId/artifact')
   async downloadArtifact(
     @CurrentUser() user: JwtPayload,
